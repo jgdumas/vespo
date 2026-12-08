@@ -12,6 +12,8 @@
 
 #include "vespo_library.h"
 
+namespace Vespo {
+
 /****************************************************************
  * Median deviation
  ****************************************************************/
@@ -1804,3 +1806,6 @@ inline bool eval(paillier_plaintext_t& z, const client_t& client,
 #endif
     return pass;
 }
+
+
+} // namespace Vespo

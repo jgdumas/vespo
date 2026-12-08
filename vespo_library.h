@@ -81,7 +81,11 @@ extern "C" {
 #  endif
 #endif
 
+#include <iostream>
+
 #define VESPO_NANO_FACTOR 1.0e9
+
+namespace Vespo {
 
 struct Chrono {
     struct timespec begin_time,end_time;
@@ -101,7 +105,6 @@ template<typename Vect> double mediandeviation(const Vect& v);
  * RELIC bn_t utilities
  ****************************************************************/
 
-#include <iostream>
 std::ostream& operator<<(std::ostream& out, const bn_t& numb);
 
 
@@ -542,4 +545,5 @@ bool eval(paillier_plaintext_t& z, const client_t& client,
 #endif
 	  );
 
+}
 #endif
