@@ -305,17 +305,7 @@ int paillier_mul(paillier_ciphertext_t& res,
 // #define VESPO_NOTSECURE 100
 
 #define PAILLIER_DECIPHER(res,pub,prv,cip) cp_shpe_dec((res).m,(cip).c,prv)
-#define PAILLIER_PRECIPHER(res,mes,rnd,pub,prv)	\
-     bn_mul(res.c, prv->crt->n, mes);           \
-     bn_mod(res.c, res.c, pub.nsq);             \
-     bn_mul(res.c, res.c, prv->b);              \
-     bn_add_dig(res.c, res.c, 1);               \
-     bn_mod(res.c, res.c, pub.nsq);             \
-     bn_mul(res.c, res.c, rnd);			\
-     bn_mod(res.c, res.c, pub.nsq);
-
-
-
+#define PAILLIER_PRECIPHER(res,mes,rnd,pub,prv) cp_shpe_enc_prvpre((res).c,mes,rnd,pub,prv)
 
 
 #ifndef VESPO_NOTSECURE
