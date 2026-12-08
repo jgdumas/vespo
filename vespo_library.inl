@@ -278,14 +278,14 @@ void bn_mxp_prepwr(bn_t r, const bn_t m, const bn_t e, const bn_t n,
 }
 
 void cp_shpe_enc_prvpre(bn_t c, const bn_t mes, const bn_t rnd,
-                        const paillier_pubkey_t pub, const shpe_t prv) {
+                        const bn_t nsq, const shpe_t prv) {
      bn_mul(c, prv->crt->n, mes);
-     bn_mod(c, c, pub.nsq);
+     bn_mod(c, c, nsq);
      bn_mul(c, c, prv->b);
      bn_add_dig(c, c, 1);
-     bn_mod(c, c, pub.nsq);
+     bn_mod(c, c, nsq);
      bn_mul(c, c, rnd);
-     bn_mod(c, c, pub.nsq);
+     bn_mod(c, c, nsq);
 }
 
 

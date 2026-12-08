@@ -308,7 +308,8 @@ int paillier_mul(paillier_ciphertext_t& res,
 // #define VESPO_NOTSECURE 100
 
 #define PAILLIER_DECIPHER(res,pub,prv,cip) cp_shpe_dec((res).m,(cip).c,prv)
-#define PAILLIER_PRECIPHER(res,mes,rnd,pub,prv) cp_shpe_enc_prvpre((res).c,mes,rnd,pub,prv)
+#define PAILLIER_PRECIPHER(res,mes,rnd,pub,prv)	\
+    cp_shpe_enc_prvpre((res).c,mes,rnd,pub.nsq,prv)
 
 
 #ifndef VESPO_NOTSECURE
