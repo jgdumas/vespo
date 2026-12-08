@@ -48,11 +48,26 @@ inline void vespo_init_set_ui(bn_t& a, const dig_t b) {
 }
 
 // Set a to a + b * c.
-inline void vespo_addinmul(bn_t& a, const bn_t b, const bn_t c) {
+inline void bn_axpyin(bn_t& a, const bn_t b, const bn_t c) {
     bn_t tmp; bn_new(tmp);
     bn_mul(tmp,b,c);
     bn_add(a,a,tmp);
     bn_free(tmp);
+}
+
+inline void bn_mulmod(bn_t r, const bn_t a, const bn_t b, const bn_t m) {
+    bn_mul(r,a,b);
+    bn_mod(r,r,m);
+}
+inline void bn_mulmodin(bn_t r, const bn_t b, const bn_t m) {
+    bn_mulmod(r,r,b,m);
+}
+inline void bn_sqrmod(bn_t r, const bn_t a, const bn_t m) {
+    bn_sqr(r,a);
+    bn_mod(r,r,m);
+}
+inline void bn_sqrmodin(bn_t r, const bn_t m) {
+    bn_sqrmod(r,r,m);
 }
 
 
@@ -163,21 +178,6 @@ template<> inline void Polynomial<bn_t>::eval(bn_t& eval, const bn_t& s) const {
 /****************************************************************
  * Paillier utilities
  ****************************************************************/
-inline void bn_mulmod(bn_t r, const bn_t a, const bn_t b, const bn_t m) {
-    bn_mul(r,a,b);
-    bn_mod(r,r,m);
-}
-inline void bn_mulmodin(bn_t r, const bn_t b, const bn_t m) {
-    bn_mulmod(r,r,b,m);
-}
-inline void bn_sqrmod(bn_t r, const bn_t a, const bn_t m) {
-    bn_sqr(r,a);
-    bn_mod(r,r,m);
-}
-inline void bn_sqrmodin(bn_t r, const bn_t m) {
-    bn_sqrmod(r,r,m);
-}
-
 inline int paillier_mul(paillier_ciphertext_t& res,
                         const paillier_ciphertext_t& a,
                         const paillier_ciphertext_t& b,
@@ -200,25 +200,6 @@ inline int paillier_mul(paillier_ciphertext_t& res,
 //  should be used only for benchmarking the audit part of the protocol
 //=====================================================================
 // #define VESPO_NOTSECURE 100
-
-inline void random_precompute(Polynomial<bn_t>& reusedrands,
-                              const paillier_pubkey_t& pub,
-                              const paillier_prvkey_t& prv,
-                              const int64_t psize) {
-    if (reusedrands.degree()<(psize-1)) {
-        std::clog << "\033[1;36m*WARNING WARNING* Paillier randomness reused\n"
-                  << "*WARNING WARNING* " << (reusedrands.degree()+1)
-                  << " instead of " << psize
-                  << "\n*WARNING WARNING* insecure, only benchmarking\033[0m"
-                  << std::endl;
-    }
-#pragma omp parallel for shared(reusedrands,prv,pub)
-    for (int64_t i = 0; i <= reusedrands.degree(); ++i) {
-                bn_rand_mod(reusedrands[i], prv->a);
-                bn_mxp(reusedrands[i], prv->gn, reusedrands[i], pub.nsq);
-    }
-}
-
 
 std::vector<Polynomial<bn_t>> bn_mxp_pwrtables(const bn_t base, const bn_t& mod,
                                                const size_t levelWG) {
@@ -263,6 +244,27 @@ std::vector<Polynomial<bn_t>> bn_mxp_pwrtables(const bn_t base, const bn_t& mod,
     return W;
 }
 
+    // Precompute some random masks (warning if requests more than stored)
+inline void random_precompute(Polynomial<bn_t>& reusedrands,
+                              const paillier_pubkey_t& pub,
+                              const paillier_prvkey_t& prv,
+                              const int64_t psize) {
+    if (reusedrands.degree()<(psize-1)) {
+        std::clog << "\033[1;36m*WARNING WARNING* Paillier randomness reused\n"
+                  << "*WARNING WARNING* " << (reusedrands.degree()+1)
+                  << " instead of " << psize
+                  << "\n*WARNING WARNING* insecure, only benchmarking\033[0m"
+                  << std::endl;
+    }
+    auto WG(bn_mxp_pwrtables(prv->gn,pub.nsq,3));
+#pragma omp parallel for shared(reusedrands,prv,pub,WG)
+    for (int64_t i = 0; i <= reusedrands.degree(); ++i) {
+        bn_t pre_rexp; bn_new(pre_rexp); bn_rand_mod(pre_rexp, prv->a);
+        bn_mxp_prepwr(reusedrands[i], prv->gn, pre_rexp, pub.nsq, WG);
+   }
+}
+
+    // r <-- m^e mod n, using tables of precomputations of m^{\prod 2^i}
 void bn_mxp_prepwr(bn_t r, const bn_t m, const bn_t e, const bn_t n,
                    const std::vector<Polynomial<bn_t>>& W, const size_t lvl) {
     const uint64_t k(bn_bits(e));
@@ -277,15 +279,26 @@ void bn_mxp_prepwr(bn_t r, const bn_t m, const bn_t e, const bn_t n,
     }
 }
 
+    // c <-- Enc(mes)
+    // using precomputed rnd: c = (1+b*n*mes) * rnd % n^2
 void cp_shpe_enc_prvpre(bn_t c, const bn_t mes, const bn_t rnd,
                         const bn_t nsq, const shpe_t prv) {
-     bn_mul(c, prv->crt->n, mes);
-     bn_mod(c, c, nsq);
-     bn_mul(c, c, prv->b);
-     bn_add_dig(c, c, 1);
-     bn_mod(c, c, nsq);
-     bn_mul(c, c, rnd);
-     bn_mod(c, c, nsq);
+    bn_mul(c, prv->crt->n, mes);
+    bn_mod(c, c, nsq);
+    bn_mul(c, c, prv->b);
+    bn_add_dig(c, c, 1);
+    bn_mod(c, c, nsq);
+    bn_mul(c, c, rnd);
+    bn_mod(c, c, nsq);
+}
+
+    // c <-- Enc(mes)
+    // using tables for the random mask
+void cp_shpe_enc_prvpre(bn_t c, const bn_t mes, const bn_t nsq, const shpe_t prv,
+                        const std::vector<Polynomial<bn_t>>& W, const size_t lvl) {
+    bn_t pre_rexp,pre_rmask; bn_new(pre_rexp); bn_new(pre_rmask);
+    bn_mxp_prepwr(pre_rmask, prv->gn, pre_rexp, nsq, W, lvl);
+    return cp_shpe_enc_prvpre(c,mes,pre_rmask,nsq,prv);
 }
 
 
@@ -1027,8 +1040,8 @@ inline void vhide_poly(Polynomial<bn_t> & P1, Polynomial<bn_t>& P2,
     bn_rand_mod(etmp, P.modulus()); bn_mod(etmp, etmp, P.modulus());
     P.eval(ttmp, etmp);
     mat_geometric_sum(check, etmp, msigma, P.degree(), vbeta, P.modulus());
-    vespo_addinmul(check.first, valpha.first, ttmp);
-    vespo_addinmul(check.second, valpha.second, ttmp);
+    bn_axpyin(check.first, valpha.first, ttmp);
+    bn_axpyin(check.second, valpha.second, ttmp);
     check.modin(P.modulus());
 
     P1.eval(htmp.first, etmp);
@@ -1750,11 +1763,11 @@ inline bool eval(paillier_plaintext_t& z, const client_t& client,
         bn_mod(tmpz, tmpz, group_mod);
 
             // c <-- alpha D(zeta) + c
-        vespo_addinmul(vc.first, client.valpha.first, z.m);
+        bn_axpyin(vc.first, client.valpha.first, z.m);
         bn_mod(vc.first, vc.first, group_mod);
 
             // c <-- alpha D(zeta) + c
-        vespo_addinmul(vc.second, client.valpha.second, z.m);
+        bn_axpyin(vc.second, client.valpha.second, z.m);
         bn_mod(vc.second, vc.second, group_mod);
 
             // xi^{s-r} * e^{alpha D(zeta) + c}

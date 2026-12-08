@@ -57,17 +57,17 @@ int main(int argc, char * argv[]) {
          * RELIC SETUP
          *******************************************************************/
     if (core_init() != RLC_OK) {
-                core_clean();
-                return 1;
-        }
-        conf_print();
+        core_clean();
+        return 1;
+    }
+    conf_print();
 
-        if (pc_param_set_any() != RLC_OK) {
-                RLC_THROW(ERR_NO_CURVE);
-                core_clean();
-                return 1;
-        }
-        pc_param_print();
+    if (pc_param_set_any() != RLC_OK) {
+        RLC_THROW(ERR_NO_CURVE);
+        core_clean();
+        return 1;
+    }
+    pc_param_print();
 
     const uint64_t group_bits = pc_param_level()<<1;
     std::clog << "  security level: " << pc_param_level() << std::endl;

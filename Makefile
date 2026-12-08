@@ -8,13 +8,20 @@ LIBS_NAME=relic_s gmp rt
 OPTFLAGS += -Ofast -march=native
 
 # Comment/Uncomment compilation variants
-TIMFLAGS = -DVESPO_SUB_TIMINGS                  # detailed timings
-PARFLAGS = -DCLOCKTYPE=CLOCK_REALTIME -fopenmp  # using the parallel version
-LIMFLAGS = -DVESPO_RELIC_LIMIT_MAX_ALLOC=4096   # limiting RELIC allocation
-SECFLAGS = -DVESPO_NOTSECURE=100                # only not benchmarking setup
-SECFLAGS = -DVESPO_PWRTABLVL=5									# precomp. lvl. encipher
-CHKFLAGS += -DVESPO_CHECKERS                    # Debug: adding checkers
-DBGFLAGS += -DDEBUG                             # Debug: general logs
+# -DVESPO_SUB_TIMINGS			# detailed timings
+# -DCLOCKTYPE=CLOCK_REALTIME		# using the parallel version
+# -DVESPO_RELIC_LIMIT_MAX_ALLOC		# limiting RELIC allocation
+# -DVESPO_NOTSECURE			# only not benchmarking setup
+# -DVESPO_PWRTABLVL			# precomp. lvl. encipher
+# -DVESPO_CHECKERS			# Debug: adding checkers
+# -DDEBUG				# Debug: general logs
+TIMFLAGS = -DVESPO_SUB_TIMINGS
+PARFLAGS = -DCLOCKTYPE=CLOCK_REALTIME -fopenmp
+LIMFLAGS = -DVESPO_RELIC_LIMIT_MAX_ALLOC=4096
+SECFLAGS = -DVESPO_NOTSECURE=100
+SECFLAGS = -DVESPO_PWRTABLVL=5
+CHKFLAGS += -DVESPO_CHECKERS
+DBGFLAGS += -DDEBUG
 
 # Get all compilation variants
 VARFLAGS  = ${PARFLAGS} ${SECFLAGS} ${TIMFLAGS}
