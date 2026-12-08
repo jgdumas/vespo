@@ -294,11 +294,12 @@ void cp_shpe_enc_prvpre(bn_t c, const bn_t mes, const bn_t rnd,
 
     // c <-- Enc(mes)
     // using tables for the random mask
-void cp_shpe_enc_prvpre(bn_t c, const bn_t mes, const bn_t nsq, const shpe_t prv,
-                        const std::vector<Polynomial<bn_t>>& W, const size_t lvl) {
-    bn_t pre_rexp,pre_rmask; bn_new(pre_rexp); bn_new(pre_rmask);
-    bn_mxp_prepwr(pre_rmask, prv->gn, pre_rexp, nsq, W, lvl);
-    return cp_shpe_enc_prvpre(c,mes,pre_rmask,nsq,prv);
+void cp_shpe_enc_prvtab(bn_t c, const bn_t mes, const bn_t nsq, const shpe_t prv,
+                        const std::vector<Polynomial<bn_t>>& WG, const size_t lvl) {
+
+    bn_t r,s; bn_new(r); bn_new(s); bn_rand_mod(r, prv->a);
+    Vespo::bn_mxp_prepwr(s, prv->gn, r, nsq, WG, lvl); // (G^n)^r
+    return Vespo::cp_shpe_enc_prvpre( c, mes, s, nsq, prv);
 }
 
 

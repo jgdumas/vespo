@@ -328,12 +328,12 @@ void cp_shpe_enc_prvpre(bn_t c, const bn_t mes, const bn_t rnd,
                         const bn_t nsq, const shpe_t prv);
 
     // c <-- Enc(mes), using precomputed tables
-void cp_shpe_enc_prvpre(bn_t c, const bn_t mes, const bn_t nsq, const shpe_t prv,
+void cp_shpe_enc_prvtab(bn_t c, const bn_t mes, const bn_t nsq, const shpe_t prv,
                         const std::vector<Polynomial<bn_t>>& W, const
                         size_t lvl);
-void cp_shpe_enc_prvpre(bn_t c, const bn_t mes, const bn_t nsq, const shpe_t prv,
+void cp_shpe_enc_prvtab(bn_t c, const bn_t mes, const bn_t nsq, const shpe_t prv,
                         const std::vector<Polynomial<bn_t>>& W) {
-    return cp_shpe_enc_prvpre(c,mes,nsq,prv,W,ulog2(W.size()));
+    return cp_shpe_enc_prvtab(c,mes,nsq,prv,W,ulog2(W.size()));
 }
 
 
